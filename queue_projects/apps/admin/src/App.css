@@ -1,0 +1,7 @@
+.stage-marker span {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.leaflet-container { font-family: Heebo, Arial, sans-serif; }

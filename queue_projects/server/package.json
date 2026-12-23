@@ -1,0 +1,26 @@
+{
+  "name": "queue-projects-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node ../data/seed.js",
+    "mcp:stdio": "node src/mcp-stdio.js",
+    "mcp:inspect": "npx @modelcontextprotocol/inspector node src/mcp-stdio.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "openai": "^7.82.1",
+    "pg": "^8.16.3",
+    "zod": "^4.1.5"
+  }
+}

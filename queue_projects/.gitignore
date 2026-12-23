@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+apps/admin/dist/
+apps/voice/dist/
+apps/admin/node_modules/
+apps/voice/node_modules/
+server/node_modules/
