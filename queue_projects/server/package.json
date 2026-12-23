@@ -8,7 +8,9 @@
     "dev": "node --watch src/index.js",
     "seed": "node ../data/seed.js",
     "mcp:stdio": "node src/mcp-stdio.js",
-    "mcp:inspect": "npx @modelcontextprotocol/inspector node src/mcp-stdio.js"
+    "mcp:inspect": "npx @modelcontextprotocol/inspector node src/mcp-stdio.js",
+    "test:audit": "node tests_scripts/run-audit-tests.js",
+    "test:voice": "node tests_scripts/run-voice-scenarios.js"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.6.0",

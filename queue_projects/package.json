@@ -8,6 +8,9 @@
     "server": "npm --prefix server start",
     "admin": "npm --prefix apps/admin run dev",
     "voice": "npm --prefix apps/voice run dev",
-    "mcp:inspect": "npm --prefix server run mcp:inspect"
+    "mcp:inspect": "npm --prefix server run mcp:inspect",
+    "test:audit": "node server/tests_scripts/run-audit-tests.js",
+    "test:voice": "node server/tests_scripts/run-voice-scenarios.js",
+    "test": "npm run test:audit && npm run test:voice"
   }
 }
