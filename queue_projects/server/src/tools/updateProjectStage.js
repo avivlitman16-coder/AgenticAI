@@ -14,6 +14,12 @@ export const updateProjectStageTool = {
   }),
   async execute({ projectId, from, to, managerToken }) {
     const manager = verifyManagerToken(managerToken);
+    if (!manager?.id) {
+      const error = new Error("נדרש זיהוי מנהל");
+      error.code = "NOT_VERIFIED";
+      error.status = 401;
+      throw error;
+    }
     const project = await updateProjectStage({
       id: projectId,
       from,

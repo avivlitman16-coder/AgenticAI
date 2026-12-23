@@ -1,3 +1,4 @@
+import { containsManagerCode } from "./auth.js";
 import { config } from "./config.js";
 
 function requireElevenLabs() {
@@ -37,8 +38,16 @@ export async function transcribeAudio(buffer, mimeType = "audio/webm") {
     error.code = "STT_FAILED";
     throw error;
   }
+  const text = String(data.text || "").trim();
+  if (containsManagerCode(text)) {
+    return {
+      text: "",
+      language: normalizeLanguage(data.language_code),
+      needCode: true,
+    };
+  }
   return {
-    text: String(data.text || "").trim(),
+    text,
     language: normalizeLanguage(data.language_code),
   };
 }

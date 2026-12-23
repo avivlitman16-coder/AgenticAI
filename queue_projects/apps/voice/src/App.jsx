@@ -12,6 +12,12 @@ function looksLikeManagerCode(text) {
   return /^\d{6}$/.test(compact)
 }
 
+function containsManagerCode(text) {
+  const value = String(text || '')
+  if (looksLikeManagerCode(value)) return true
+  return /(?<!\d)\d(?:[\s-]?\d){5}(?![\s-]?\d)/.test(value)
+}
+
 function detectLanguageFromText(text) {
   const value = String(text || '')
   if (/[\u0590-\u05FF]/.test(value)) return 'he'
@@ -166,7 +172,7 @@ export default function App() {
     const nextGender = extras.gender || gender
     if (nextLanguage) setLanguage(nextLanguage)
     if (nextGender) setGender(nextGender)
-    if (looksLikeManagerCode(message)) {
+    if (containsManagerCode(message)) {
       setNeedCode(true)
       const reply = nextLanguage === 'en'
         ? 'Please type the manager code in the box below. Do not say the code out loud.'
@@ -211,6 +217,16 @@ export default function App() {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.message || 'התמלול נכשל')
+      if (data.needCode || containsManagerCode(data.text)) {
+        setNeedCode(true)
+        const reply = (data.language || language) === 'en'
+          ? 'Please type the manager code in the box below. Do not say the code out loud.'
+          : 'יש להקליד את קוד המנהל בתיבה למטה. הקוד לא נאמר בקול.'
+        setMessages((current) => [...current, { role: 'agent', text: reply }])
+        await speak(reply, data.language || language)
+        setBusy(false)
+        return
+      }
       if (!data.text) throw new Error('לא זוהה דיבור')
       const spokenGender = await estimateSpeakerGender(blob)
       await submitText(data.text, { language: data.language, gender: spokenGender })

@@ -1,6 +1,6 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import OpenAI from "openai";
-import { looksLikeManagerCode } from "./auth.js";
+import { containsManagerCode } from "./auth.js";
 import { config, STAGE_LABELS } from "./config.js";
 
 const sessions = new Map();
@@ -344,7 +344,7 @@ async function llmReply(session, history) {
       const completion = await openai.chat.completions.create({
         model: config.chatModel,
         messages,
-        tools: tools.tools.map((tool) => ({
+        tools: tools.tools.filter((tool) => tool.name !== "verify_manager").map((tool) => ({
           type: "function",
           function: {
             name: tool.name,
@@ -360,15 +360,22 @@ async function llmReply(session, history) {
       }
       for (const toolCall of choice.tool_calls) {
         const args = JSON.parse(toolCall.function.arguments || "{}");
+        if (toolCall.function.name === "verify_manager") {
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: JSON.stringify({
+              error: "CODE_MUST_BE_TYPED",
+              message: "יש להקליד את קוד המנהל באתר. הקוד לא נאמר בקול.",
+            }),
+          });
+          continue;
+        }
         if (toolCall.function.name === "update_project_stage") {
           args.managerToken = session.managerToken;
         }
         const result = await client.callTool({ name: toolCall.function.name, arguments: args });
         const payload = parseTool(result);
-        if (toolCall.function.name === "verify_manager" && payload.managerToken) {
-          session.managerToken = payload.managerToken;
-          delete payload.managerToken;
-        }
         if (toolCall.function.name === "create_report" && payload.id) {
           reportId = payload.id;
         }
@@ -415,6 +422,18 @@ export async function chat({ sessionId, message, phone, code, language, gender }
   if (detectedLanguage) session.language = detectedLanguage;
   const detectedGender = gender === "female" || gender === "male" ? gender : detectGenderFromText(message);
   if (detectedGender) session.gender = detectedGender;
+  if (!code && containsManagerCode(message)) {
+    session.awaitingCode = true;
+    return {
+      reply: session.language === "en"
+        ? "Please type the manager code in the box below. Do not say the code out loud."
+        : "יש להקליד את קוד המנהל בתיבה למטה. הקוד לא נאמר בקול.",
+      needCode: true,
+      needPhone: true,
+      language: session.language,
+      gender: session.gender,
+    };
+  }
   if (code) {
     try {
       const verified = await withMcp((client) => callTool(client, "verify_manager", { phone: session.phone || phone, code }));
@@ -587,19 +606,6 @@ export async function chat({ sessionId, message, phone, code, language, gender }
       ? `${result.total} בסך הכול, חמישה מפורטים: ${names}.`
       : `${result.total} בסך הכול: ${names}.`;
     return { reply, language: session.language, gender: session.gender };
-  }
-
-  if (looksLikeManagerCode(message)) {
-    session.awaitingCode = true;
-    return {
-      reply: session.language === "en"
-        ? "Please type the manager code in the box below. Do not say the code out loud."
-        : "יש להקליד את קוד המנהל בתיבה למטה. הקוד לא נאמר בקול.",
-      needCode: true,
-      needPhone: true,
-      language: session.language,
-      gender: session.gender,
-    };
   }
 
   if (config.llmApiKey) {
