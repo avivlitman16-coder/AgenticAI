@@ -4,6 +4,7 @@ import { config } from "./config.js";
 import { pool } from "./db.js";
 
 const GENERIC_ERROR = "פרטי ההתחברות שגויים";
+const DUMMY_HASH = bcrypt.hashSync("000000", 10);
 
 export function normalizePhone(phone) {
   return String(phone || "").replace(/\D/g, "");
@@ -50,29 +51,39 @@ export function looksLikeManagerCode(value) {
   return /^\d{6}$/.test(String(value || "").replace(/[\s-]/g, ""));
 }
 
+export function containsManagerCode(value) {
+  const text = String(value || "");
+  if (looksLikeManagerCode(text)) return true;
+  return /(?<!\d)\d(?:[\s-]?\d){5}(?![\s-]?\d)/.test(text);
+}
+
+export function redactManagerCodes(value) {
+  return String(value || "").replace(/(?<!\d)\d(?:[\s-]?\d){5}(?![\s-]?\d)/g, "******");
+}
+
+function authFailed() {
+  const error = new Error(GENERIC_ERROR);
+  error.status = 401;
+  error.code = "AUTH_FAILED";
+  return error;
+}
+
 export async function verifyCredentials(phone, code) {
   const manager = await findManagerByPhone(phone);
+  const submitted = String(code || "");
   if (manager && isLocked(manager)) {
     const error = new Error("הטלפון נעול");
     error.status = 401;
     error.code = "LOCKED";
     throw error;
   }
-  if (!manager) {
-    const error = new Error(GENERIC_ERROR);
-    error.status = 401;
-    error.code = "AUTH_FAILED";
-    throw error;
-  }
 
-  const submitted = String(code || "");
-  const ok = /^\d{6}$/.test(submitted) && bcrypt.compareSync(submitted, manager.code_hash);
+  const hash = manager?.code_hash || DUMMY_HASH;
+  const matches = bcrypt.compareSync(submitted || "000000", hash);
+  const ok = Boolean(manager) && /^\d{6}$/.test(submitted) && matches;
   if (!ok) {
     await registerFailure(manager);
-    const error = new Error(GENERIC_ERROR);
-    error.status = 401;
-    error.code = "AUTH_FAILED";
-    throw error;
+    throw authFailed();
   }
 
   await clearFailures(manager.id);
@@ -162,7 +173,7 @@ export function verifyManagerToken(token) {
   }
   try {
     const payload = jwt.verify(token, config.jwtSecret);
-    if (payload.purpose !== "voice-update") {
+    if (payload.purpose !== "voice-update" || !payload.sub) {
       throw new Error("invalid");
     }
     return { id: payload.sub, phone: payload.phone, name: payload.name };
