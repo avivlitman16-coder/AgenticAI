@@ -540,6 +540,33 @@ export async function chat({ sessionId, message, phone, code, language, gender }
     return { reply: stageLabel(project.stage), language: session.language, gender: session.gender };
   }
 
+  if (/כמה דירות מתוכננות|planned units/i.test(String(message || ""))) {
+    const stage = detectStage(message);
+    const report = await withMcp((client) => callTool(client, "create_report", {
+      metric: "unitsPlanned",
+      groupBy: "stage",
+      ...(stage ? { stage } : {}),
+    }));
+    if (stage) {
+      const row = (report.rows || []).find((item) => item.key === stage);
+      return { reply: String(row?.value ?? 0), language: session.language, gender: session.gender };
+    }
+    const total = (report.rows || []).reduce((sum, row) => sum + Number(row.value || 0), 0);
+    const missing = report.missingCount ? `, וב-${report.missingCount} פרויקטים חסר נתון` : "";
+    return { reply: `${total.toLocaleString("he-IL")}${missing}`, language: session.language, gender: session.gender };
+  }
+
+  if (/כמה פרויקט|how many projects/i.test(String(message || ""))) {
+    const city = extractCity(message);
+    const stage = detectStage(message);
+    const filters = {};
+    if (city) filters.city = city;
+    if (stage) filters.stage = stage;
+    const result = await withMcp((client) => callTool(client, "find_projects", filters));
+    session.lastSearch = { filters, nextCursor: result.nextCursor };
+    return { reply: String(result.total || 0), language: session.language, gender: session.gender };
+  }
+
   if (/אילו פרויקטים|which projects|פרויקטים יש ב|projects in/i.test(String(message || ""))) {
     const city = extractCity(message);
     const stage = detectStage(message);
@@ -560,17 +587,6 @@ export async function chat({ sessionId, message, phone, code, language, gender }
       ? `${result.total} בסך הכול, חמישה מפורטים: ${names}.`
       : `${result.total} בסך הכול: ${names}.`;
     return { reply, language: session.language, gender: session.gender };
-  }
-
-  if (/כמה פרויקט|how many projects/i.test(String(message || ""))) {
-    const city = extractCity(message);
-    const stage = detectStage(message);
-    const filters = {};
-    if (city) filters.city = city;
-    if (stage) filters.stage = stage;
-    const result = await withMcp((client) => callTool(client, "find_projects", filters));
-    session.lastSearch = { filters, nextCursor: result.nextCursor };
-    return { reply: String(result.total || 0), language: session.language, gender: session.gender };
   }
 
   if (looksLikeManagerCode(message)) {
