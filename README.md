@@ -183,6 +183,48 @@ flowchart LR
   <li>דירות מתוכננות: 55,533, וב-7 פרויקטים חסר נתון</li>
 </ul>
 
+<h2 dir="rtl" align="right">הרצת בדיקות המטלה</h2>
+
+<p dir="rtl" align="right">אם רוצים לבדוק שהמערכת עומדת בדרישות המטלה, מריצים את סקריפטי הבדיקה אחרי שהשרת כבר רץ. הבדיקות קוראות ל-<span dir="ltr">http://localhost:3002</span>.</p>
+
+<p dir="rtl" align="right">לפני ההרצה:</p>
+
+<ol dir="rtl" align="right">
+  <li>להרים את המסד, לטעון את הנתונים עם <code>npm run seed</code>, ולהפעיל את השרת עם <code>npm run server</code>.</li>
+  <li>לוודא ש-<span dir="ltr">http://localhost:3002/api/health</span> מחזיר תשובה.</li>
+  <li>להריץ את הפקודות מתוך תיקיית <code>queue_projects</code>.</li>
+</ol>
+
+<h3 dir="rtl" align="right">בדיקת ערכי ביקורת ו-MCP</h3>
+
+<p dir="rtl" align="right">הסקריפט בודק שקריאה ל-MCP בלי כותרת נדחית ב-401, ואז מתחבר עם <code>Authorization: Bearer dev-mcp-key</code>. הוא מאמת את ערכי הביקורת מול כלי MCP, ואחר כך שואל את הסוכן הקולי את אותן שאלות.</p>
+
+<pre dir="ltr" align="left"><code>npm run test:audit</code></pre>
+
+<p dir="rtl" align="right">אפשר גם:</p>
+
+<pre dir="ltr" align="left"><code>node server/tests_scripts/run-audit-tests.js</code></pre>
+
+<p dir="rtl" align="right">בסיום אמור להופיע <code>"passed": 19</code> ו-<code>"total": 19</code>.</p>
+
+<h3 dir="rtl" align="right">בדיקת 13 תרחישי הסוכן הקולי</h3>
+
+<p dir="rtl" align="right">הסקריפט מריץ את 13 תרחישי השיחה: רשימות, RAG, דוח, עדכון שלב אחרי טלפון וקוד, נעילה אחרי שלושה קודים שגויים, ועדכון עם שלב ישן שמחזיר 409.</p>
+
+<pre dir="ltr" align="left"><code>npm run test:voice</code></pre>
+
+<p dir="rtl" align="right">אפשר גם:</p>
+
+<pre dir="ltr" align="left"><code>node server/tests_scripts/run-voice-scenarios.js</code></pre>
+
+<p dir="rtl" align="right">בסיום אמור להופיע <code>"passed": 13</code> ו-<code>"total": 13</code>.</p>
+
+<h3 dir="rtl" align="right">שתי הבדיקות ברצף</h3>
+
+<pre dir="ltr" align="left"><code>npm test</code></pre>
+
+<p dir="rtl" align="right">בדיקת התרחישים מעדכנת שלבים ומאפסת נעילת מנהל. אם בדיקה נכשלת באמצע, כדאי להריץ שוב <code>npm run seed</code> לפני ניסיון נוסף.</p>
+
 <h2 dir="rtl" align="right">סרטון הדגמה</h2>
 
 <p dir="rtl" align="right"><a class="video-link" href="docs/voice-map-demo.mp4"><strong>לחצו כאן לפתיחת סרטון ההדגמה</strong></a></p>
