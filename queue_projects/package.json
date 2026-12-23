@@ -1,0 +1,13 @@
+{
+  "name": "queue-projects",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "seed": "node data/seed.js",
+    "server": "npm --prefix server start",
+    "admin": "npm --prefix apps/admin run dev",
+    "voice": "npm --prefix apps/voice run dev",
+    "mcp:inspect": "npm --prefix server run mcp:inspect"
+  }
+}
